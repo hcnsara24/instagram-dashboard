@@ -21,8 +21,10 @@ st.caption("Interactive analytics dashboard built with Streamlit")
 # ======================
 # SIDEBAR (CLEAN FILTERS)
 # ======================
-st.sidebar.header("🔎 Filters")
+st.sidebar.title("📊 Dashboard Controls")
+st.sidebar.caption("Filter and explore Instagram data")
 
+st.sidebar.divider()
 # ======================
 # LOAD DATA (FAST VERSION)
 # ======================
