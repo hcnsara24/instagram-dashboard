@@ -21,7 +21,7 @@ st.sidebar.write("Instagram User Analytics")
 # ======================
 @st.cache_data
 def load_data():
-    df = pd.read_csv("instagram_small.csv")
+    df = pd.read_csv("instagram_small.csv", nrows=500)
     return df
 
 df = load_data()
