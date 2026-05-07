@@ -4,20 +4,27 @@ import numpy as np
 import matplotlib.pyplot as plt
 
 # ======================
-# 1. PAGE CONFIG
+# 1. PAGE CONFIG (PRETTIER)
 # ======================
-st.set_page_config(page_title="Instagram Data Dashboard", layout="wide")
+st.set_page_config(
+    page_title="Instagram Analytics Dashboard",
+    layout="wide",
+    page_icon="📊"
+)
 
+# ======================
+# HEADER
+# ======================
 st.title("📊 Instagram User Behavior Dashboard")
+st.caption("Interactive analytics dashboard built with Streamlit")
 
 # ======================
-# SIDEBAR
+# SIDEBAR (CLEAN FILTERS)
 # ======================
-st.sidebar.title("📌 Dashboard Menu")
-st.sidebar.write("Instagram User Analytics")
+st.sidebar.header("🔎 Filters")
 
 # ======================
-# 2. LOAD DATA
+# LOAD DATA (FAST VERSION)
 # ======================
 @st.cache_data
 def load_data():
@@ -26,88 +33,101 @@ def load_data():
 
 df = load_data()
 
-# ======================
-# 3. DATA OVERVIEW
-# ======================
-st.header("📄 Dataset Overview")
-
-st.write("Shape:", df.shape)
-
-st.write("Columns:", df.columns)
-
-if st.checkbox("Show raw data"):
-    st.dataframe(df)
+st.sidebar.success("Data loaded successfully")
 
 # ======================
-# STATISTICS
+# QUICK STATS CARDS
 # ======================
-if st.button("Show Statistics"):
-    st.subheader("📊 Statistical Summary")
-    st.write(df.describe())
+col1, col2, col3 = st.columns(3)
 
-# ======================
-# 4. ENGAGEMENT ANALYSIS
-# ======================
-st.header("📈 User Engagement")
+col1.metric("Rows", df.shape[0])
+col2.metric("Columns", df.shape[1])
 
 if "user_engagement_score" in df.columns:
-    st.subheader("Engagement Score Distribution")
-    
-    st.bar_chart(df["user_engagement_score"])
+    col3.metric("Avg Engagement", round(df["user_engagement_score"].mean(), 2))
+else:
+    col3.metric("Avg Engagement", "N/A")
 
-    fig, ax = plt.subplots()
-    df["user_engagement_score"].hist(ax=ax, bins=20)
-    ax.set_xlabel("Engagement Score")
-    ax.set_ylabel("Frequency")
-    st.pyplot(fig)
+st.divider()
 
 # ======================
-# 5. AGE ANALYSIS
+# DATA OVERVIEW
 # ======================
-st.header("👤 Age Distribution")
+st.subheader("📄 Dataset Overview")
+
+with st.expander("Preview Data"):
+    st.dataframe(df.head(20), use_container_width=True)
+
+if st.button("📊 Show Statistics"):
+    st.dataframe(df.describe(), use_container_width=True)
+
+st.divider()
+
+# ======================
+# ENGAGEMENT
+# ======================
+st.subheader("📈 Engagement Analysis")
+
+if "user_engagement_score" in df.columns:
+    col1, col2 = st.columns(2)
+
+    with col1:
+        st.write("Distribution")
+        st.bar_chart(df["user_engagement_score"])
+
+    with col2:
+        fig, ax = plt.subplots()
+        df["user_engagement_score"].hist(ax=ax, bins=20)
+        ax.set_title("Engagement Histogram")
+        st.pyplot(fig)
+
+st.divider()
+
+# ======================
+# AGE ANALYSIS
+# ======================
+st.subheader("👤 Age Analysis")
 
 if "age" in df.columns:
-    st.bar_chart(df["age"])
+    col1, col2 = st.columns(2)
 
-    fig, ax = plt.subplots()
-    df["age"].hist(ax=ax, bins=20)
-    ax.set_xlabel("Age")
-    ax.set_ylabel("Frequency")
-    st.pyplot(fig)
+    with col1:
+        st.bar_chart(df["age"])
 
-# ======================
-# 6. GENDER ANALYSIS
-# ======================
-st.header("⚧ Gender Distribution")
+    with col2:
+        fig, ax = plt.subplots()
+        df["age"].hist(ax=ax, bins=20)
+        ax.set_title("Age Distribution")
+        st.pyplot(fig)
 
-if "gender" in df.columns:
-    st.bar_chart(df["gender"].value_counts())
+st.divider()
 
 # ======================
-# 7. COUNTRY ANALYSIS
+# CATEGORY STYLE CHARTS
 # ======================
-st.header("🌍 Users by Country")
+def safe_bar(col_name, title):
+    if col_name in df.columns:
+        st.write(title)
+        st.bar_chart(df[col_name].value_counts())
 
-if "country" in df.columns:
-    st.bar_chart(df["country"].value_counts().head(10))
+st.subheader("🌍 Demographics & Preferences")
+
+col1, col2 = st.columns(2)
+
+with col1:
+    safe_bar("gender", "Gender Distribution")
+    safe_bar("country", "Top Countries")
+
+with col2:
+    safe_bar("content_type_preference", "Content Type Preference")
+    safe_bar("preferred_content_theme", "Content Theme Preference")
+
+st.divider()
 
 # ======================
-# 8. CONTENT PREFERENCES
+# ACTIVITY METRICS (CLEANER)
 # ======================
-st.header("🎥 Content Preferences")
-
-if "content_type_preference" in df.columns:
-    st.subheader("Content Type Preference")
-    st.bar_chart(df["content_type_preference"].value_counts())
-
-if "preferred_content_theme" in df.columns:
-    st.subheader("Preferred Content Theme")
-    st.bar_chart(df["preferred_content_theme"].value_counts())
-
-# ======================
-# 9. ACTIVITY METRICS
-# ======================
-st.header("📊 Activity Metrics")
+st.subheader("📊 Activity Metrics")
 
 metrics = [
     "likes_given_per_day",
@@ -117,34 +137,36 @@ metrics = [
     "time_on_feed_per_day"
 ]
 
-for col in metrics:
-    if col in df.columns:
-        st.subheader(col)
-        st.line_chart(df[col])
+selected_metric = st.selectbox("Choose metric to visualize", metrics)
+
+if selected_metric in df.columns:
+    st.line_chart(df[selected_metric])
+
+st.divider()
 
 # ======================
-# 10. CORRELATION HEATMAP
+# HEATMAP (OPTIONAL)
 # ======================
-st.header("🔥 Correlation Heatmap")
+st.subheader("🔥 Correlation Heatmap")
 
-numeric_df = df.select_dtypes(include=np.number)
+if st.checkbox("Show Heatmap"):
+    numeric_df = df.select_dtypes(include=np.number)
 
-if not numeric_df.empty:
-    corr = numeric_df.corr()
+    if not numeric_df.empty:
+        corr = numeric_df.corr()
 
-    fig, ax = plt.subplots(figsize=(10, 6))
+        fig, ax = plt.subplots(figsize=(10, 5))
+        cax = ax.matshow(corr)
+        fig.colorbar(cax)
 
-    cax = ax.matshow(corr)
+        ax.set_xticks(range(len(corr.columns)))
+        ax.set_yticks(range(len(corr.columns)))
+        ax.set_xticklabels(corr.columns, rotation=90)
+        ax.set_yticklabels(corr.columns)
 
-    plt.xticks(range(len(corr.columns)), corr.columns, rotation=90)
-    plt.yticks(range(len(corr.columns)), corr.columns)
-
-    fig.colorbar(cax)
-
-    st.pyplot(fig)
+        st.pyplot(fig)
 
 # ======================
-# 11. FULL DATASET
+# FOOTER
 # ======================
-with st.expander("📄 View Full Dataset"):
-    st.dataframe(df)
+st.caption("📌 Dashboard optimized for performance + visualization clarity")
